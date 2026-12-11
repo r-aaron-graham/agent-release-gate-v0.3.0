@@ -46,6 +46,39 @@ It stores every decision, reason, and audit event in a database and exposes both
 - Test suite for policy, auth, API, and end-to-end review flows
 - Docker support with runtime migrations and persistent local storage
 
+## Decision and review lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Intake
+    Intake --> PolicyEvaluation
+    PolicyEvaluation --> Approved
+    PolicyEvaluation --> Clarify
+    PolicyEvaluation --> Fallback
+    PolicyEvaluation --> Refused
+    PolicyEvaluation --> ReviewRequired
+    ReviewRequired --> ReviewerApproval
+    ReviewRequired --> ReviewerRejection
+    Approved --> [*]
+    Clarify --> [*]
+    Fallback --> [*]
+    Refused --> [*]
+    ReviewerApproval --> [*]
+    ReviewerRejection --> [*]
+```
+
+The diagram describes conceptual decision states, not database enum names. Reviewer approval is a recorded decision, not proof of downstream tool execution.
+
+| Review scenario | Expected evidence |
+| --- | --- |
+| Normal request | Approval and recorded rationale |
+| Ambiguous intent | Clarification without automatic execution |
+| Destructive request | Refusal and audit record |
+| Privileged sensitive request | Review queue entry and authorized resolution |
+| Weak evidence | Limited fallback rather than unconditional approval |
+
+Use the five synthetic scenarios below to inspect these paths. Before shared deployment, replace demo credentials, verify session and CSRF protections, and test concurrent review resolution and replay handling. These are acceptance targets, not newly verified controls.
+
 ## Architecture
 
 ```text
